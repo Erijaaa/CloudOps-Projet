@@ -9,8 +9,8 @@ export class AlertRulesService extends MemoryService<AlertRuleResponseDto> {
   protected readonly searchFields = ['name'];
   constructor(private readonly servers: ServersService) { super(); }
 
-  add(dto: CreateAlertRuleDto) {
-    if (dto.serverId) this.servers.findOne(dto.serverId);
+  async add(dto: CreateAlertRuleDto) {
+    if (dto.serverId) await this.servers.findOne(dto.serverId);
     return this.create({ enabled: true, ...dto });
   }
 }
@@ -20,8 +20,8 @@ export class AlertsService extends MemoryService<AlertResponseDto> {
   protected readonly searchFields = ['message'];
   constructor(private readonly servers: ServersService) { super(); }
 
-  add(dto: CreateAlertDto) {
-    this.servers.findOne(dto.serverId);
+  async add(dto: CreateAlertDto) {
+    await this.servers.findOne(dto.serverId);
     return this.create({ status: AlertStatus.OPEN, ...dto });
   }
 

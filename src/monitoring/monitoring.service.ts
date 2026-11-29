@@ -8,18 +8,18 @@ export class MonitoringService extends MemoryService<MetricResponseDto> {
   protected readonly searchFields = [];
   constructor(private readonly servers: ServersService) { super(); }
 
-  record(serverId: string, dto: CreateMetricDto) {
-    this.servers.findOne(serverId);
+  async record(serverId: string, dto: CreateMetricDto) {
+    await this.servers.findOne(serverId);
     return this.create({ available: true, ...dto }, { serverId });
   }
 
-  history(serverId: string, limit = 50) {
-    this.servers.findOne(serverId);
+  async history(serverId: string, limit = 50) {
+    await this.servers.findOne(serverId);
     return this.items.filter((m) => m.serverId === serverId).slice(-limit).reverse();
   }
 
-  uptime(serverId: string): UptimeResponseDto {
-    this.servers.findOne(serverId);
+  async uptime(serverId: string): Promise<UptimeResponseDto> {
+    await this.servers.findOne(serverId);
     const list = this.items.filter((m) => m.serverId === serverId);
     const up = list.filter((m) => m.available).length;
     return { serverId, samples: list.length, uptimePercent: list.length ? +((up / list.length) * 100).toFixed(2) : 0 };

@@ -14,7 +14,10 @@ export class ServersController {
   @ApiOperation({ summary: 'Lister les serveurs (filtres statut / fournisseur, recherche, pagination)' })
   @ApiPaginatedResponse(ServerResponseDto)
   findAll(@Query() q: ServerQueryDto) {
-    return this.servers.findAll(q, (s) => (!q.status || s.status === q.status) && (!q.provider || s.provider === q.provider));
+    return this.servers.findAll(q, {
+      ...(q.status && { status: q.status }),
+      ...(q.provider && { provider: q.provider }),
+    });
   }
 
   @Post()
@@ -48,6 +51,6 @@ export class ServersController {
   @ApiNoContentResponse({ description: 'Serveur supprimé' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {
-    this.servers.remove(id);
+    return this.servers.remove(id);
   }
 }

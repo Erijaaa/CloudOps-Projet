@@ -17,7 +17,8 @@ export class DashboardService {
     private readonly monitoring: MonitoringService,
   ) {}
 
-  summary(): DashboardSummaryDto {
+  async summary(): Promise<DashboardSummaryDto> {
+    const servers = await this.servers.all();
     const open = this.alerts.all().filter((a) => a.status === AlertStatus.OPEN);
     const metrics = this.monitoring.all();
     const avg = (key: 'cpuUsage' | 'ramUsage') =>
@@ -25,8 +26,8 @@ export class DashboardService {
 
     return {
       totalProjects: this.projects.all().length,
-      totalServers: this.servers.all().length,
-      onlineServers: this.servers.all().filter((s) => s.status === ServerStatus.ONLINE).length,
+      totalServers: servers.length,
+      onlineServers: servers.filter((s) => s.status === ServerStatus.ONLINE).length,
       totalApplications: this.apps.all().length,
       openAlerts: open.length,
       alertsBySeverity: Object.fromEntries(Object.values(Severity).map((sev) => [sev, open.filter((a) => a.severity === sev).length])),

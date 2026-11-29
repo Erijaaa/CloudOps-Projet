@@ -9,13 +9,13 @@ export class ApplicationsService extends MemoryService<ApplicationResponseDto> {
   protected readonly searchFields = ['name', 'version'];
   constructor(private readonly servers: ServersService) { super(); }
 
-  add(dto: CreateApplicationDto) {
-    this.servers.findOne(dto.serverId);
+  async add(dto: CreateApplicationDto) {
+    await this.servers.findOne(dto.serverId);
     return this.create({ status: AppStatus.RUNNING, ...dto });
   }
 
-  edit(id: string, dto: UpdateApplicationDto) {
-    if (dto.serverId) this.servers.findOne(dto.serverId);
+  async edit(id: string, dto: UpdateApplicationDto) {
+    if (dto.serverId) await this.servers.findOne(dto.serverId);
     return this.update(id, dto);
   }
 }
