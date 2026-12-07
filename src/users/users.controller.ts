@@ -1,3 +1,8 @@
+import { UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { Role } from '../common/enums.js';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiInvalidInput, ApiNotFound, ApiPaginatedResponse, ApiProtected } from '../common/api-docs.js';
@@ -6,6 +11,7 @@ import { UsersService } from './users.service.js';
 
 @ApiTags('Users')
 @ApiProtected()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('users')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
@@ -14,7 +20,7 @@ export class UsersController {
   @ApiOperation({ summary: 'Lister les utilisateurs (pagination, recherche, filtre par rôle)' })
   @ApiPaginatedResponse(UserResponseDto)
   findAll(@Query() q: UserQueryDto) {
-    return this.users.findAll(q, (u) => !q.role || u.role === q.role);
+    return this.users.findAll(q, { ...(q.role && { role: q.role }) });
   }
 
   @Get(':id')
@@ -27,6 +33,7 @@ export class UsersController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Modifier le profil ou le rôle (Admin)' })
+  @Roles(Role.ADMIN)
   @ApiOkResponse({ type: UserResponseDto })
   @ApiInvalidInput()
   @ApiNotFound()
@@ -37,9 +44,10 @@ export class UsersController {
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Supprimer un utilisateur (Admin)' })
+  @Roles(Role.ADMIN)
   @ApiNoContentResponse({ description: 'Utilisateur supprimé' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {
-    this.users.remove(id);
+    return this.users.remove(id);
   }
 }

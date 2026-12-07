@@ -1,30 +1,52 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { InjectRepository } from '@nestjs/typeorm';
+import * as bcrypt from 'bcrypt';
+import { Repository } from 'typeorm';
 import { Role } from '../common/enums.js';
-import { UsersService } from '../users/users.service.js';
-import { LoginDto, RegisterDto, TokenResponseDto } from './auth.dto.js';
+import { User } from '../entities/user.entity.js';
+import { LoginDto, RegisterDto } from './auth.dto.js';
 
-/** TODO semaine 3 : hash bcrypt du mot de passe + vrai JWT (@nestjs/jwt) + guards. */
 @Injectable()
 export class AuthService {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    @InjectRepository(User) private readonly users: Repository<User>,
+    private readonly jwt: JwtService,
+  ) {}
 
-  register(dto: RegisterDto): TokenResponseDto {
-    if (this.users.all().some((u) => u.email === dto.email)) {
-      throw new ConflictException('Email déjà utilisé');
+  private async toToken(user: User) {
+    const { passwordHash: _omit, ...safe } = user;
+    const accessToken = await this.jwt.signAsync({ sub: user.id, email: user.email, role: user.role });
+    return { accessToken, user: safe };
+  }
+
+  async register(dto: RegisterDto) {
+    if (await this.users.existsBy({ email: dto.email })) throw new ConflictException('Email déjà utilisé');
+    const role = (await this.users.count()) === 0 ? Role.ADMIN : Role.VIEWER; // 1er inscrit = Admin
+    const user = await this.users.save(
+      this.users.create({
+        email: dto.email,
+        fullName: dto.fullName,
+        role,
+        passwordHash: await bcrypt.hash(dto.password, 10),
+      }),
+    );
+    return this.toToken(user);
+  }
+
+  async login(dto: LoginDto) {
+    const user = await this.users.findOne({
+      where: { email: dto.email },
+      select: { id: true, email: true, fullName: true, role: true, createdAt: true, passwordHash: true },
+    });
+    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new UnauthorizedException('Identifiants invalides');
     }
-    const role = this.users.all().length === 0 ? Role.ADMIN : Role.VIEWER; // 1er inscrit = Admin
-    const user = this.users.create({ email: dto.email, fullName: dto.fullName, role });
-    return { accessToken: 'TODO-jwt', user };
+    return this.toToken(user);
   }
 
-  login(dto: LoginDto): TokenResponseDto {
-    const user = this.users.all().find((u) => u.email === dto.email);
-    if (!user) throw new UnauthorizedException('Identifiants invalides');
-    return { accessToken: 'TODO-jwt', user };
-  }
-
-  me() {
-    const user = this.users.all()[0];
+  async me(userId: string) {
+    const user = await this.users.findOneBy({ id: userId });
     if (!user) throw new UnauthorizedException('Non authentifié');
     return user;
   }

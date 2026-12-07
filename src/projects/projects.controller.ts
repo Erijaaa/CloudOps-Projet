@@ -1,3 +1,8 @@
+import { UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { Role } from '../common/enums.js';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiInvalidInput, ApiNotFound, ApiPaginatedResponse, ApiProtected } from '../common/api-docs.js';
@@ -10,6 +15,7 @@ import { ProjectsService } from './projects.service.js';
 
 @ApiTags('Projects')
 @ApiProtected()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('projects')
 export class ProjectsController {
   constructor(private readonly projects: ProjectsService) {}
@@ -23,6 +29,7 @@ export class ProjectsController {
 
   @Post()
   @ApiOperation({ summary: 'Créer un projet (Admin / DevOps)' })
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @ApiCreatedResponse({ type: ProjectResponseDto })
   @ApiInvalidInput()
   create(@Body() dto: CreateProjectDto) {
@@ -39,6 +46,7 @@ export class ProjectsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Modifier un projet (Admin / DevOps)' })
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @ApiOkResponse({ type: ProjectResponseDto })
   @ApiInvalidInput()
   @ApiNotFound()
@@ -49,6 +57,7 @@ export class ProjectsController {
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Supprimer un projet (Admin)' })
+  @Roles(Role.ADMIN)
   @ApiNoContentResponse({ description: 'Projet supprimé' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {

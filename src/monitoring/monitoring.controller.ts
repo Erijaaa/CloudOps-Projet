@@ -1,3 +1,6 @@
+import { UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/roles.guard.js';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiInvalidInput, ApiNotFound, ApiProtected } from '../common/api-docs.js';
@@ -6,6 +9,7 @@ import { MonitoringService } from './monitoring.service.js';
 
 @ApiTags('Monitoring')
 @ApiProtected()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('servers/:serverId')
 export class MonitoringController {
   constructor(private readonly monitoring: MonitoringService) {}

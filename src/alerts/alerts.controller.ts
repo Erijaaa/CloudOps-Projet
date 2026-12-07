@@ -1,3 +1,8 @@
+import { UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { Role } from '../common/enums.js';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiInvalidInput, ApiNotFound, ApiPaginatedResponse, ApiProtected } from '../common/api-docs.js';
@@ -10,6 +15,7 @@ import { AlertRulesService, AlertsService } from './alerts.service.js';
 
 @ApiTags('Alert Rules')
 @ApiProtected()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('alert-rules')
 export class AlertRulesController {
   constructor(private readonly rules: AlertRulesService) {}
@@ -23,6 +29,7 @@ export class AlertRulesController {
 
   @Post()
   @ApiOperation({ summary: 'Créer une règle (seuil, gravité) — Admin / DevOps' })
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @ApiCreatedResponse({ type: AlertRuleResponseDto })
   @ApiInvalidInput()
   create(@Body() dto: CreateAlertRuleDto) {
@@ -49,6 +56,7 @@ export class AlertRulesController {
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Supprimer une règle (Admin)' })
+  @Roles(Role.ADMIN)
   @ApiNoContentResponse({ description: 'Règle supprimée' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {
@@ -58,6 +66,7 @@ export class AlertRulesController {
 
 @ApiTags('Alerts')
 @ApiProtected()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('alerts')
 export class AlertsController {
   constructor(private readonly alerts: AlertsService) {}

@@ -1,3 +1,8 @@
+import { UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { Role } from '../common/enums.js';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiInvalidInput, ApiNotFound, ApiPaginatedResponse, ApiProtected } from '../common/api-docs.js';
@@ -6,6 +11,7 @@ import { ServersService } from './servers.service.js';
 
 @ApiTags('Servers')
 @ApiProtected()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('servers')
 export class ServersController {
   constructor(private readonly servers: ServersService) {}
@@ -22,6 +28,7 @@ export class ServersController {
 
   @Post()
   @ApiOperation({ summary: 'Ajouter un serveur (Admin / DevOps)' })
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @ApiCreatedResponse({ type: ServerResponseDto })
   @ApiInvalidInput()
   create(@Body() dto: CreateServerDto) {
@@ -38,6 +45,7 @@ export class ServersController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Modifier un serveur (Admin / DevOps)' })
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @ApiOkResponse({ type: ServerResponseDto })
   @ApiInvalidInput()
   @ApiNotFound()
@@ -48,6 +56,7 @@ export class ServersController {
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({ summary: 'Supprimer un serveur (Admin)' })
+  @Roles(Role.ADMIN)
   @ApiNoContentResponse({ description: 'Serveur supprimé' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {

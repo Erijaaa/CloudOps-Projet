@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { ApiInvalidInput, ApiProtected } from '../common/api-docs.js';
 import { ErrorResponseDto } from '../common/dto/common.dto.js';
 import { UserResponseDto } from '../users/users.dto.js';
 import { LoginDto, RegisterDto, TokenResponseDto } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -31,10 +32,11 @@ export class AuthController {
   }
 
   @Get('me')
+  @UseGuards(JwtAuthGuard)
   @ApiProtected()
   @ApiOperation({ summary: 'Profil de l’utilisateur connecté' })
   @ApiOkResponse({ type: UserResponseDto })
-  me() {
-    return this.auth.me();
+  me(@Req() req: { user: { sub: string } }) {
+    return this.auth.me(req.user.sub);
   }
 }
