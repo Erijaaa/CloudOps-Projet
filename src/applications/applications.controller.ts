@@ -20,10 +20,11 @@ export class ApplicationsController {
   @ApiOperation({ summary: 'Lister les applications (filtres serveur / statut / environnement)' })
   @ApiPaginatedResponse(ApplicationResponseDto)
   findAll(@Query() q: ApplicationQueryDto) {
-    return this.apps.findAll(
-      q,
-      (a) => (!q.serverId || a.serverId === q.serverId) && (!q.status || a.status === q.status) && (!q.environment || a.environment === q.environment),
-    );
+    return this.apps.findAll(q, {
+      ...(q.serverId && { serverId: q.serverId }),
+      ...(q.status && { status: q.status }),
+      ...(q.environment && { environment: q.environment }),
+    });
   }
 
   @Post()
@@ -61,6 +62,6 @@ export class ApplicationsController {
   @ApiNoContentResponse({ description: 'Application supprimée' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {
-    this.apps.remove(id);
+    return this.apps.remove(id);
   }
 }

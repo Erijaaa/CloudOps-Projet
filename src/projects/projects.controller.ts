@@ -24,7 +24,7 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Lister les projets (pagination, recherche, filtre environnement)' })
   @ApiPaginatedResponse(ProjectResponseDto)
   findAll(@Query() q: ProjectQueryDto) {
-    return this.projects.findAll(q, (p) => !q.environment || p.environment === q.environment);
+    return this.projects.findAll(q, { ...(q.environment && { environment: q.environment }) });
   }
 
   @Post()
@@ -61,7 +61,7 @@ export class ProjectsController {
   @ApiNoContentResponse({ description: 'Projet supprimé' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {
-    this.projects.remove(id);
+    return this.projects.remove(id);
   }
 
   @Get(':id/members')
@@ -88,6 +88,6 @@ export class ProjectsController {
   @ApiNoContentResponse({ description: 'Membre retiré' })
   @ApiNotFound()
   removeMember(@Param('id', ParseUUIDPipe) id: string, @Param('userId', ParseUUIDPipe) userId: string) {
-    this.projects.removeMember(id, userId);
+    return this.projects.removeMember(id, userId);
   }
 }

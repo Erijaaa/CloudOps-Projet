@@ -60,7 +60,7 @@ export class AlertRulesController {
   @ApiNoContentResponse({ description: 'Règle supprimée' })
   @ApiNotFound()
   remove(@Param('id', ParseUUIDPipe) id: string) {
-    this.rules.remove(id);
+    return this.rules.remove(id);
   }
 }
 
@@ -75,10 +75,11 @@ export class AlertsController {
   @ApiOperation({ summary: 'Historique des incidents (filtres statut / gravité / serveur)' })
   @ApiPaginatedResponse(AlertResponseDto)
   findAll(@Query() q: AlertQueryDto) {
-    return this.alerts.findAll(
-      q,
-      (a) => (!q.status || a.status === q.status) && (!q.severity || a.severity === q.severity) && (!q.serverId || a.serverId === q.serverId),
-    );
+    return this.alerts.findAll(q, {
+      ...(q.status && { status: q.status }),
+      ...(q.severity && { severity: q.severity }),
+      ...(q.serverId && { serverId: q.serverId }),
+    });
   }
 
   @Post()

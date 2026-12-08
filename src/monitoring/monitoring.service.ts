@@ -1,12 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { MemoryService } from '../common/memory.service.js';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { TypeOrmCrudService } from '../common/typeorm-crud.service.js';
+import { Metric } from '../entities/metric.entity.js';
 import { ServersService } from '../servers/servers.service.js';
-import { CreateMetricDto, MetricResponseDto, UptimeResponseDto } from './monitoring.dto.js';
+import { CreateMetricDto, UptimeResponseDto } from './monitoring.dto.js';
 
 @Injectable()
-export class MonitoringService extends MemoryService<MetricResponseDto> {
+export class MonitoringService extends TypeOrmCrudService<Metric> {
   protected readonly searchFields = [];
-  constructor(private readonly servers: ServersService) { super(); }
+
+  constructor(
+    @InjectRepository(Metric) repo: Repository<Metric>,
+    private readonly servers: ServersService,
+  ) {
+    super(repo);
+  }
 
   async record(serverId: string, dto: CreateMetricDto) {
     await this.servers.findOne(serverId);
@@ -15,13 +24,23 @@ export class MonitoringService extends MemoryService<MetricResponseDto> {
 
   async history(serverId: string, limit = 50) {
     await this.servers.findOne(serverId);
-    return this.items.filter((m) => m.serverId === serverId).slice(-limit).reverse();
+    return this.repo.find({ where: { serverId }, order: { createdAt: 'DESC' }, take: limit });
   }
 
   async uptime(serverId: string): Promise<UptimeResponseDto> {
     await this.servers.findOne(serverId);
-    const list = this.items.filter((m) => m.serverId === serverId);
-    const up = list.filter((m) => m.available).length;
-    return { serverId, samples: list.length, uptimePercent: list.length ? +((up / list.length) * 100).toFixed(2) : 0 };
+    const samples = await this.repo.countBy({ serverId });
+    const up = await this.repo.countBy({ serverId, available: true });
+    return { serverId, samples, uptimePercent: samples ? +((up / samples) * 100).toFixed(2) : 0 };
+  }
+
+  /** Moyennes CPU / RAM sur toutes les mesures (utilisé par le dashboard). */
+  async averages() {
+    const row = await this.repo
+      .createQueryBuilder('m')
+      .select('AVG(m.cpuUsage)', 'cpu')
+      .addSelect('AVG(m.ramUsage)', 'ram')
+      .getRawOne<{ cpu: string | null; ram: string | null }>();
+    return { avgCpu: +Number(row?.cpu ?? 0).toFixed(1), avgRam: +Number(row?.ram ?? 0).toFixed(1) };
   }
 }

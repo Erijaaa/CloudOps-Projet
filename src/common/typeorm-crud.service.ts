@@ -10,6 +10,10 @@ export abstract class TypeOrmCrudService<T extends ObjectLiteral & { id: string 
     return this.repo.find();
   }
 
+  count(where: FindOptionsWhere<T> = {}): Promise<number> {
+    return this.repo.countBy(where);
+  }
+
   async findAll(query: PaginationQueryDto, where: FindOptionsWhere<T> = {}) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;

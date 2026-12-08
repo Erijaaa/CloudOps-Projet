@@ -1,34 +1,45 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { MemoryService } from '../common/memory.service.js';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { MemberRole } from '../common/enums.js';
-import { AddMemberDto, ProjectMemberResponseDto, ProjectResponseDto } from './projects.dto.js';
-import { randomUUID } from 'node:crypto';
+import { TypeOrmCrudService } from '../common/typeorm-crud.service.js';
+import { Project } from '../entities/project.entity.js';
+import { ProjectMember } from '../entities/project-member.entity.js';
+import { User } from '../entities/user.entity.js';
+import { AddMemberDto } from './projects.dto.js';
 
 @Injectable()
-export class ProjectsService extends MemoryService<ProjectResponseDto> {
+export class ProjectsService extends TypeOrmCrudService<Project> {
   protected readonly searchFields = ['name', 'description'];
-  private members: ProjectMemberResponseDto[] = [];
 
-  addMember(projectId: string, dto: AddMemberDto): ProjectMemberResponseDto {
-    this.findOne(projectId);
-    if (this.members.some((m) => m.projectId === projectId && m.userId === dto.userId)) {
+  constructor(
+    @InjectRepository(Project) repo: Repository<Project>,
+    @InjectRepository(ProjectMember) private readonly members: Repository<ProjectMember>,
+    @InjectRepository(User) private readonly users: Repository<User>,
+  ) {
+    super(repo);
+  }
+
+  async addMember(projectId: string, dto: AddMemberDto) {
+    await this.findOne(projectId);
+    if (!(await this.users.existsBy({ id: dto.userId }))) {
+      throw new NotFoundException(`Utilisateur ${dto.userId} introuvable`);
+    }
+    if (await this.members.existsBy({ projectId, userId: dto.userId })) {
       throw new ConflictException('Utilisateur déjà affecté à ce projet');
     }
-    const member = {
-      id: randomUUID(), projectId, userId: dto.userId,
-      memberRole: dto.memberRole ?? MemberRole.MEMBER, createdAt: new Date().toISOString(),
-    };
-    this.members.push(member);
-    return member;
+    return this.members.save(
+      this.members.create({ projectId, userId: dto.userId, memberRole: dto.memberRole ?? MemberRole.MEMBER }),
+    );
   }
 
-  listMembers(projectId: string) {
-    this.findOne(projectId);
-    return this.members.filter((m) => m.projectId === projectId);
+  async listMembers(projectId: string) {
+    await this.findOne(projectId);
+    return this.members.find({ where: { projectId }, order: { createdAt: 'ASC' } });
   }
 
-  removeMember(projectId: string, userId: string) {
-    this.findOne(projectId);
-    this.members = this.members.filter((m) => !(m.projectId === projectId && m.userId === userId));
+  async removeMember(projectId: string, userId: string) {
+    await this.findOne(projectId);
+    await this.members.delete({ projectId, userId });
   }
 }

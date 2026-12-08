@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AlertStatus, ServerStatus, Severity } from '../common/enums.js';
+import { ServerStatus } from '../common/enums.js';
 import { AlertsService } from '../alerts/alerts.service.js';
 import { ApplicationsService } from '../applications/applications.service.js';
 import { MonitoringService } from '../monitoring/monitoring.service.js';
@@ -18,21 +18,24 @@ export class DashboardService {
   ) {}
 
   async summary(): Promise<DashboardSummaryDto> {
-    const servers = await this.servers.all();
-    const open = this.alerts.all().filter((a) => a.status === AlertStatus.OPEN);
-    const metrics = this.monitoring.all();
-    const avg = (key: 'cpuUsage' | 'ramUsage') =>
-      metrics.length ? +(metrics.reduce((s, m) => s + m[key], 0) / metrics.length).toFixed(1) : 0;
+    const [totalProjects, totalServers, onlineServers, totalApplications, alertsBySeverity, averages] =
+      await Promise.all([
+        this.projects.count(),
+        this.servers.count(),
+        this.servers.count({ status: ServerStatus.ONLINE }),
+        this.apps.count(),
+        this.alerts.openBySeverity(),
+        this.monitoring.averages(),
+      ]);
 
     return {
-      totalProjects: this.projects.all().length,
-      totalServers: servers.length,
-      onlineServers: servers.filter((s) => s.status === ServerStatus.ONLINE).length,
-      totalApplications: this.apps.all().length,
-      openAlerts: open.length,
-      alertsBySeverity: Object.fromEntries(Object.values(Severity).map((sev) => [sev, open.filter((a) => a.severity === sev).length])),
-      avgCpu: avg('cpuUsage'),
-      avgRam: avg('ramUsage'),
+      totalProjects,
+      totalServers,
+      onlineServers,
+      totalApplications,
+      openAlerts: Object.values(alertsBySeverity).reduce((sum, n) => sum + n, 0),
+      alertsBySeverity,
+      ...averages,
     };
   }
 }
