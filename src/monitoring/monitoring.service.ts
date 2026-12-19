@@ -1,25 +1,34 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TypeOrmCrudService } from '../common/typeorm-crud.service.js';
 import { Metric } from '../entities/metric.entity.js';
+import { AlertsService } from '../alerts/alerts.service.js';
 import { ServersService } from '../servers/servers.service.js';
 import { CreateMetricDto, UptimeResponseDto } from './monitoring.dto.js';
 
 @Injectable()
 export class MonitoringService extends TypeOrmCrudService<Metric> {
   protected readonly searchFields = [];
+  private readonly logger = new Logger(MonitoringService.name);
 
   constructor(
     @InjectRepository(Metric) repo: Repository<Metric>,
     private readonly servers: ServersService,
+    private readonly alerts: AlertsService,
   ) {
     super(repo);
   }
 
   async record(serverId: string, dto: CreateMetricDto) {
     await this.servers.findOne(serverId);
-    return this.create({ available: true, ...dto }, { serverId });
+    const metric = await this.create({ available: true, ...dto }, { serverId });
+    try {
+      await this.alerts.evaluateMetric(metric); // déclenche alertes + mails si un seuil est dépassé
+    } catch (err) {
+      this.logger.warn(`Évaluation des règles d'alerte impossible : ${(err as Error).message}`);
+    }
+    return metric;
   }
 
   async history(serverId: string, limit = 50) {

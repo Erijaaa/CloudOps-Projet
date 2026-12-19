@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { AlertStatus, Severity } from '../common/enums.js';
+import { In, IsNull, Repository } from 'typeorm';
+import { AlertStatus, MetricType, Role, Severity } from '../common/enums.js';
 import { TypeOrmCrudService } from '../common/typeorm-crud.service.js';
 import { Alert } from '../entities/alert.entity.js';
 import { AlertRule } from '../entities/alert-rule.entity.js';
+import { Metric } from '../entities/metric.entity.js';
+import { User } from '../entities/user.entity.js';
+import { MailService } from '../mail/mail.service.js';
 import { ServersService } from '../servers/servers.service.js';
 import { CreateAlertDto, CreateAlertRuleDto } from './alerts.dto.js';
 
@@ -31,14 +34,64 @@ export class AlertsService extends TypeOrmCrudService<Alert> {
 
   constructor(
     @InjectRepository(Alert) repo: Repository<Alert>,
+    @InjectRepository(AlertRule) private readonly rules: Repository<AlertRule>,
+    @InjectRepository(User) private readonly users: Repository<User>,
     private readonly servers: ServersService,
+    private readonly mail: MailService,
   ) {
     super(repo);
   }
 
   async add(dto: CreateAlertDto) {
     await this.servers.findOne(dto.serverId);
-    return this.create({ status: AlertStatus.OPEN, ...dto });
+    const alert = await this.create({ status: AlertStatus.OPEN, ...dto });
+    void this.notify(alert); // envoi du mail sans bloquer la réponse
+    return alert;
+  }
+
+  /** Envoie un mail aux utilisateurs ADMIN et DEVOPS. */
+  private async notify(alert: Alert): Promise<void> {
+    const server = await this.servers.findOne(alert.serverId);
+    const recipients = (await this.users.find({ where: { role: In([Role.ADMIN, Role.DEVOPS]) } })).map((u) => u.email);
+    await this.mail.sendAlert(recipients, {
+      severity: alert.severity,
+      message: alert.message,
+      serverName: server.name,
+      serverIp: server.ipAddress,
+      createdAt: alert.createdAt,
+    });
+  }
+
+  /**
+   * Compare une mesure aux règles actives (celles du serveur + les règles globales).
+   * Crée une alerte (et envoie un mail) si un seuil est dépassé, sauf si une alerte
+   * non résolue existe déjà pour la même règle et le même serveur.
+   */
+  async evaluateMetric(metric: Metric): Promise<void> {
+    const rules = await this.rules.find({
+      where: [
+        { enabled: true, serverId: metric.serverId },
+        { enabled: true, serverId: IsNull() },
+      ],
+    });
+    for (const rule of rules) {
+      const value = rule.metric === MetricType.CPU ? metric.cpuUsage : metric.ramUsage;
+      if (value <= rule.threshold) continue;
+      const alreadyOpen = await this.repo.existsBy({
+        ruleId: rule.id,
+        serverId: metric.serverId,
+        status: In([AlertStatus.OPEN, AlertStatus.ACKNOWLEDGED]),
+      });
+      if (alreadyOpen) continue;
+      const alert = await this.create({
+        status: AlertStatus.OPEN,
+        ruleId: rule.id,
+        serverId: metric.serverId,
+        severity: rule.severity,
+        message: `${rule.name} : ${rule.metric} à ${value}% (seuil ${rule.threshold}%)`,
+      });
+      void this.notify(alert);
+    }
   }
 
   acknowledge(id: string) {
