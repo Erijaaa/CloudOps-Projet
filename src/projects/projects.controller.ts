@@ -72,6 +72,7 @@ export class ProjectsController {
     return this.projects.listMembers(id);
   }
 
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @Post(':id/members')
   @ApiOperation({ summary: 'Affecter un utilisateur au projet' })
   @ApiCreatedResponse({ type: ProjectMemberResponseDto })
@@ -82,6 +83,7 @@ export class ProjectsController {
     return this.projects.addMember(id, dto);
   }
 
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @Delete(':id/members/:userId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Retirer un utilisateur du projet' })

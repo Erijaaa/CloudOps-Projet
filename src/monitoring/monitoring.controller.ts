@@ -1,3 +1,5 @@
+import { Roles } from '../auth/roles.decorator.js';
+import { Role } from '../common/enums.js';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/roles.guard.js';
@@ -14,6 +16,7 @@ import { MonitoringService } from './monitoring.service.js';
 export class MonitoringController {
   constructor(private readonly monitoring: MonitoringService) {}
 
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @Post('metrics')
   @ApiOperation({ summary: 'Enregistrer une mesure CPU/RAM (données simulées ou agent)' })
   @ApiCreatedResponse({ type: MetricResponseDto })

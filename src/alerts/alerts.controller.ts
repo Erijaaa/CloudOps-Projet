@@ -82,6 +82,7 @@ export class AlertsController {
     });
   }
 
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @Post()
   @ApiOperation({ summary: 'Créer une alerte manuellement' })
   @ApiCreatedResponse({ type: AlertResponseDto })
@@ -99,6 +100,7 @@ export class AlertsController {
     return this.alerts.findOne(id);
   }
 
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @Patch(':id/acknowledge')
   @ApiOperation({ summary: 'Prendre en charge une alerte (OPEN → ACKNOWLEDGED)' })
   @ApiOkResponse({ type: AlertResponseDto })
@@ -107,6 +109,7 @@ export class AlertsController {
     return this.alerts.acknowledge(id);
   }
 
+  @Roles(Role.ADMIN, Role.DEVOPS)
   @Patch(':id/resolve')
   @ApiOperation({ summary: 'Résoudre une alerte (→ RESOLVED)' })
   @ApiOkResponse({ type: AlertResponseDto })
