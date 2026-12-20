@@ -46,3 +46,10 @@ export function fmtDate(iso?: string) {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("fr-FR", { timeZone: "Africa/Tunis", dateStyle: "short", timeStyle: "short" });
 }
+
+/** Format court pour les axes de graphique : « 19/12 18:30 ». */
+export function fmtShort(iso: string) {
+  return new Date(iso).toLocaleString("fr-FR", {
+    timeZone: "Africa/Tunis", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+  });
+}

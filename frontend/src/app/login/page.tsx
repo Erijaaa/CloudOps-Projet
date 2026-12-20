@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { AuthShell } from "@/components/auth-shell";
 import { btnPrimary, ErrorBox, Field, inputCls } from "@/components/ui";
 
 export default function LoginPage() {
@@ -28,24 +29,20 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-900 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-xl">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">CloudOps Manager</h1>
-          <p className="text-sm text-slate-500">Connectez-vous pour continuer</p>
-        </div>
+    <AuthShell title="Connexion" subtitle="Accédez à votre tableau de bord.">
+      <form onSubmit={submit} className="space-y-5">
         <ErrorBox message={error} />
         <Field label="Email">
-          <input className={inputCls} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className={inputCls} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <Field label="Mot de passe">
-          <input className={inputCls} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input className={inputCls} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <button className={`${btnPrimary} w-full`} disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
-        <p className="text-center text-sm text-slate-500">
-          Pas de compte ? <Link href="/register" className="font-medium text-blue-600">Créer un compte</Link>
+        <button className={`${btnPrimary} w-full py-3`} disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
+        <p className="text-center text-sm text-muted">
+          Pas encore de compte ? <Link href="/register" className="font-semibold text-primary">Créer un compte</Link>
         </p>
       </form>
-    </main>
+    </AuthShell>
   );
 }

@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { Activity, Cpu, HardDrive, MemoryStick, ArrowLeft } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fmtDate, useFetch, useList } from "@/lib/hooks";
+import { fmtDate, fmtShort, useFetch, useList } from "@/lib/hooks";
 import { SERVER_STATUSES, type Alert, type Application, type Metric, type Server, type Uptime } from "@/lib/types";
-import { Badge, btnPrimary, Card, ErrorBox, Field, inputCls, PageHeader, Select } from "@/components/ui";
-import { LineChart } from "@/components/line-chart";
+import { Badge, btnPrimary, Card, CardTitle, ErrorBox, Field, IconTile, inputCls, PageHeader, Select } from "@/components/ui";
+import { AreaChart } from "@/components/area-chart";
 
 export default function ServerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -54,7 +55,7 @@ export default function ServerDetailPage() {
 
   return (
     <>
-      <Link href="/servers" className="mb-3 inline-block text-sm text-blue-600">← Retour aux serveurs</Link>
+      <Link href="/servers" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft size={16} /> Retour aux serveurs</Link>
       <ErrorBox message={server.error} />
       {s && (
         <>
@@ -69,26 +70,37 @@ export default function ServerDetailPage() {
               )
             }
           />
-          <div className="grid gap-4 sm:grid-cols-4">
-            <Card><p className="text-sm text-slate-500">CPU</p><p className="text-2xl font-semibold">{s.cpuCores} vCPU</p></Card>
-            <Card><p className="text-sm text-slate-500">RAM</p><p className="text-2xl font-semibold">{s.ramGb} Go</p></Card>
-            <Card><p className="text-sm text-slate-500">Stockage</p><p className="text-2xl font-semibold">{s.storageGb} Go</p></Card>
-            <Card>
-              <p className="text-sm text-slate-500">Disponibilité</p>
-              <p className="text-2xl font-semibold">{uptime.data ? `${uptime.data.uptimePercent}%` : "—"}</p>
-              <p className="text-xs text-slate-400">{uptime.data?.samples ?? 0} mesure(s)</p>
-            </Card>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { tone: "primary", icon: <Cpu size={22} />, label: "Processeur", value: `${s.cpuCores} vCPU` },
+              { tone: "mint", icon: <MemoryStick size={22} />, label: "Mémoire", value: `${s.ramGb} Go` },
+              { tone: "coral", icon: <HardDrive size={22} />, label: "Stockage", value: `${s.storageGb} Go` },
+              { tone: "solid", icon: <Activity size={22} />, label: `Disponibilité · ${uptime.data?.samples ?? 0} mesure(s)`, value: uptime.data ? `${uptime.data.uptimePercent} %` : "–" },
+            ].map((c) => (
+              <Card key={c.label}>
+                <IconTile tone={c.tone as "primary" | "mint" | "coral" | "solid"}>{c.icon}</IconTile>
+                <p className="mt-5 text-[28px] font-extrabold leading-none text-ink">{c.value}</p>
+                <p className="mt-2 text-sm font-medium text-muted">{c.label}</p>
+              </Card>
+            ))}
           </div>
 
-          <Card className="mt-6">
-            <h2 className="mb-3 font-semibold">Supervision CPU / RAM</h2>
-            <LineChart
-              labels={points.map((p) => fmtDate(p.createdAt))}
-              series={[
-                { name: "CPU", color: "#2563eb", values: points.map((p) => p.cpuUsage) },
-                { name: "RAM", color: "#16a34a", values: points.map((p) => p.ramUsage) },
-              ]}
-            />
+          <Card className="mt-5">
+            <CardTitle>Supervision CPU et RAM</CardTitle>
+            {points.length > 0 ? (
+              <AreaChart
+                labels={points.map((p) => fmtShort(p.createdAt))}
+                titles={points.map((p) => fmtDate(p.createdAt))}
+                series={[
+                  { name: "CPU", color: "#4b38b3", values: points.map((p) => p.cpuUsage) },
+                  { name: "RAM", color: "#ff7a4d", values: points.map((p) => p.ramUsage) },
+                ]}
+              />
+            ) : (
+              <p className="py-12 text-center text-sm text-muted">
+                {metrics.loading ? "Chargement…" : "Aucune mesure enregistrée pour ce serveur."}
+              </p>
+            )}
             {canWrite && (
               <form onSubmit={addMetric} className="mt-5 flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
                 <Field label="CPU (%)"><input className={`${inputCls} w-28`} type="number" min={0} max={100} step="any" required value={m.cpuUsage} onChange={(e) => setM({ ...m, cpuUsage: e.target.value })} /></Field>
@@ -100,14 +112,14 @@ export default function ServerDetailPage() {
             )}
           </Card>
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <Card>
-              <h2 className="mb-3 font-semibold">Applications hébergées</h2>
-              {apps.items.length === 0 ? <p className="text-sm text-slate-400">Aucune application</p> : (
-                <ul className="divide-y divide-slate-100 text-sm">
+              <CardTitle>Applications hébergées</CardTitle>
+              {apps.items.length === 0 ? <p className="text-sm text-muted">Aucune application</p> : (
+                <ul className="divide-y divide-slate-50 text-sm">
                   {apps.items.map((a) => (
                     <li key={a.id} className="flex items-center justify-between py-2">
-                      <span>{a.name} <span className="text-slate-400">v{a.version}</span></span>
+                      <span>{a.name} <span className="text-muted">v{a.version}</span></span>
                       <span className="flex gap-2"><Badge value={a.environment} /><Badge value={a.status} /></span>
                     </li>
                   ))}
@@ -115,9 +127,9 @@ export default function ServerDetailPage() {
               )}
             </Card>
             <Card>
-              <h2 className="mb-3 font-semibold">Dernières alertes</h2>
-              {alerts.items.length === 0 ? <p className="text-sm text-slate-400">Aucune alerte</p> : (
-                <ul className="divide-y divide-slate-100 text-sm">
+              <CardTitle>Dernières alertes</CardTitle>
+              {alerts.items.length === 0 ? <p className="text-sm text-muted">Aucune alerte</p> : (
+                <ul className="divide-y divide-slate-50 text-sm">
                   {alerts.items.map((a) => (
                     <li key={a.id} className="flex items-center justify-between gap-2 py-2">
                       <span className="flex items-center gap-2"><Badge value={a.severity} />{a.message}</span>

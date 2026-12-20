@@ -79,13 +79,13 @@ function Incidents({ servers }: { servers: Server[] }) {
 
       <Table head={["Gravité", "Message", "Serveur", "Statut", "Date", ""]} empty={items.length === 0} loading={loading}>
         {items.map((a) => (
-          <tr key={a.id} className="hover:bg-slate-50">
-            <td className="px-4 py-3"><Badge value={a.severity} /></td>
-            <td className="px-4 py-3">{a.message}</td>
-            <td className="px-4 py-3">{serverName(a.serverId)}</td>
-            <td className="px-4 py-3"><Badge value={a.status} /></td>
-            <td className="px-4 py-3 text-slate-500">{fmtDate(a.createdAt)}</td>
-            <td className="px-4 py-3">
+          <tr key={a.id} className="hover:bg-[#f8f8ff]">
+            <td className="px-5 py-4"><Badge value={a.severity} /></td>
+            <td className="px-5 py-4">{a.message}</td>
+            <td className="px-5 py-4">{serverName(a.serverId)}</td>
+            <td className="px-5 py-4"><Badge value={a.status} /></td>
+            <td className="px-5 py-4 text-muted">{fmtDate(a.createdAt)}</td>
+            <td className="px-5 py-4">
               <div className="flex justify-end gap-2">
                 {canWrite && a.status === "OPEN" && <button className={btnGhost} onClick={() => action(a, "acknowledge")}>Acquitter</button>}
                 {canWrite && a.status !== "RESOLVED" && <button className={btnGhost} onClick={() => action(a, "resolve")}>Résoudre</button>}
@@ -151,7 +151,7 @@ function Rules({ servers }: { servers: Server[] }) {
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-slate-500">Quand une mesure dépasse le seuil, une alerte est créée et un mail est envoyé.</p>
+        <p className="text-sm text-muted">Quand une mesure dépasse le seuil, une alerte est créée et un mail est envoyé.</p>
         {canWrite && <button className={btnPrimary} onClick={() => setOpen(!open)}>{open ? "Fermer" : "+ Nouvelle règle"}</button>}
       </div>
 
@@ -177,15 +177,15 @@ function Rules({ servers }: { servers: Server[] }) {
 
       <Table head={["Règle", "Condition", "Gravité", "Portée", "Active", ""]} empty={items.length === 0} loading={loading}>
         {items.map((r) => (
-          <tr key={r.id} className="hover:bg-slate-50">
-            <td className="px-4 py-3 font-medium">{r.name}</td>
-            <td className="px-4 py-3">{r.metric} &gt; {r.threshold}%</td>
-            <td className="px-4 py-3"><Badge value={r.severity} /></td>
-            <td className="px-4 py-3">{serverName(r.serverId)}</td>
-            <td className="px-4 py-3">
+          <tr key={r.id} className="hover:bg-[#f8f8ff]">
+            <td className="px-5 py-4 font-medium">{r.name}</td>
+            <td className="px-5 py-4">{r.metric} &gt; {r.threshold}%</td>
+            <td className="px-5 py-4"><Badge value={r.severity} /></td>
+            <td className="px-5 py-4">{serverName(r.serverId)}</td>
+            <td className="px-5 py-4">
               {canWrite ? <button className={btnGhost} onClick={() => toggle(r)}>{r.enabled ? "Oui · désactiver" : "Non · activer"}</button> : r.enabled ? "Oui" : "Non"}
             </td>
-            <td className="px-4 py-3 text-right">{isAdmin && <button className={btnDanger} onClick={() => remove(r)}>Supprimer</button>}</td>
+            <td className="px-5 py-4 text-right">{isAdmin && <button className={btnDanger} onClick={() => remove(r)}>Supprimer</button>}</td>
           </tr>
         ))}
       </Table>
@@ -198,12 +198,12 @@ export default function AlertsPage() {
   const [tab, setTab] = useState<"incidents" | "rules">("incidents");
   const servers = useList<Server>("/servers", { limit: 100 });
   const tabCls = (t: string) =>
-    `border-b-2 px-4 py-2 text-sm font-medium ${tab === t ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-slate-800"}`;
+    `border-b-2 px-5 py-3 text-sm font-semibold ${tab === t ? "border-primary text-primary" : "border-transparent text-muted hover:text-ink"}`;
 
   return (
     <>
       <PageHeader title="Alertes" subtitle="Incidents et seuils d'alerte configurables" />
-      <div className="mb-5 flex gap-2 border-b border-slate-200">
+      <div className="mb-5 flex gap-2 border-b border-slate-100">
         <button className={tabCls("incidents")} onClick={() => setTab("incidents")}>Incidents</button>
         <button className={tabCls("rules")} onClick={() => setTab("rules")}>Règles d&apos;alerte</button>
       </div>

@@ -10,5 +10,5 @@ export default function Home() {
   useEffect(() => {
     if (!loading) router.replace(user ? "/dashboard" : "/login");
   }, [user, loading, router]);
-  return <p className="p-8 text-slate-500">Chargement…</p>;
+  return <p className="p-8 text-muted">Chargement…</p>;
 }

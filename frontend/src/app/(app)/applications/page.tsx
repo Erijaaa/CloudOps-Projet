@@ -88,17 +88,17 @@ export default function ApplicationsPage() {
 
       <Table head={["Application", "Version", "Environnement", "Serveur", "Statut", ""]} empty={items.length === 0} loading={loading}>
         {items.map((a) => (
-          <tr key={a.id} className="hover:bg-slate-50">
-            <td className="px-4 py-3 font-medium">{a.name}</td>
-            <td className="px-4 py-3 font-mono text-xs">{a.version}</td>
-            <td className="px-4 py-3"><Badge value={a.environment} /></td>
-            <td className="px-4 py-3">{serverName(a.serverId)}</td>
-            <td className="px-4 py-3">
+          <tr key={a.id} className="hover:bg-[#f8f8ff]">
+            <td className="px-5 py-4 font-medium">{a.name}</td>
+            <td className="px-5 py-4 font-mono text-xs">{a.version}</td>
+            <td className="px-5 py-4"><Badge value={a.environment} /></td>
+            <td className="px-5 py-4">{serverName(a.serverId)}</td>
+            <td className="px-5 py-4">
               {canWrite ? (
                 <div className="w-36"><Select value={a.status} onChange={(v) => changeStatus(a, v)} options={APP_STATUSES} /></div>
               ) : <Badge value={a.status} />}
             </td>
-            <td className="px-4 py-3 text-right">{isAdmin && <button className={btnDanger} onClick={() => remove(a)}>Supprimer</button>}</td>
+            <td className="px-5 py-4 text-right">{isAdmin && <button className={btnDanger} onClick={() => remove(a)}>Supprimer</button>}</td>
           </tr>
         ))}
       </Table>

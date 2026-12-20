@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -49,13 +50,13 @@ export default function ProjectDetailPage() {
 
   return (
     <>
-      <Link href="/projects" className="mb-3 inline-block text-sm text-blue-600">← Retour aux projets</Link>
+      <Link href="/projects" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft size={16} /> Retour aux projets</Link>
       <ErrorBox message={project.error} />
       {p && (
         <>
           <PageHeader title={p.name} subtitle={p.description ?? "Pas de description"} action={<Badge value={p.environment} />} />
           <Card className="mb-6">
-            <h2 className="mb-3 font-semibold">Ajouter un membre</h2>
+            <h2 className="mb-4 text-base font-bold">Ajouter un membre</h2>
             {canWrite ? (
               <form onSubmit={add} className="flex flex-wrap items-end gap-3">
                 <Field label="Utilisateur">
@@ -69,20 +70,20 @@ export default function ProjectDetailPage() {
                 <div className="w-full"><ErrorBox message={formError} /></div>
               </form>
             ) : (
-              <p className="text-sm text-slate-400">Seuls les rôles Admin et DevOps peuvent gérer les membres.</p>
+              <p className="text-sm text-muted">Seuls les rôles Admin et DevOps peuvent gérer les membres.</p>
             )}
           </Card>
 
-          <h2 className="mb-3 font-semibold">Membres ({list.length})</h2>
+          <h2 className="mb-4 text-base font-bold">Membres ({list.length})</h2>
           <ErrorBox message={members.error} />
           <Table head={["Nom", "Email", "Rôle projet", "Affecté le", ""]} empty={list.length === 0} loading={members.loading}>
             {list.map((m) => (
               <tr key={m.id}>
-                <td className="px-4 py-3 font-medium">{user(m.userId)?.fullName ?? m.userId.slice(0, 8)}</td>
-                <td className="px-4 py-3 text-slate-600">{user(m.userId)?.email ?? "—"}</td>
-                <td className="px-4 py-3"><Badge value={m.memberRole} /></td>
-                <td className="px-4 py-3 text-slate-500">{fmtDate(m.createdAt)}</td>
-                <td className="px-4 py-3 text-right">{canWrite && <button className={btnDanger} onClick={() => remove(m.userId)}>Retirer</button>}</td>
+                <td className="px-5 py-4 font-medium">{user(m.userId)?.fullName ?? m.userId.slice(0, 8)}</td>
+                <td className="px-5 py-4 text-muted">{user(m.userId)?.email ?? "—"}</td>
+                <td className="px-5 py-4"><Badge value={m.memberRole} /></td>
+                <td className="px-5 py-4 text-muted">{fmtDate(m.createdAt)}</td>
+                <td className="px-5 py-4 text-right">{canWrite && <button className={btnDanger} onClick={() => remove(m.userId)}>Retirer</button>}</td>
               </tr>
             ))}
           </Table>

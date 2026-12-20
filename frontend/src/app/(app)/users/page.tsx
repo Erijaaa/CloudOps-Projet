@@ -32,7 +32,7 @@ export default function UsersPage() {
     }
   }
 
-  if (!isAdmin) return <p className="text-slate-500">Cette page est réservée aux administrateurs.</p>;
+  if (!isAdmin) return <p className="text-muted">Cette page est réservée aux administrateurs.</p>;
 
   return (
     <>
@@ -41,14 +41,14 @@ export default function UsersPage() {
       <ErrorBox message={error} />
       <Table head={["Nom", "Email", "Rôle", "Inscrit le", ""]} empty={items.length === 0} loading={loading}>
         {items.map((u) => (
-          <tr key={u.id} className="hover:bg-slate-50">
-            <td className="px-4 py-3 font-medium">{u.fullName}</td>
-            <td className="px-4 py-3 text-slate-600">{u.email}</td>
-            <td className="px-4 py-3">
+          <tr key={u.id} className="hover:bg-[#f8f8ff]">
+            <td className="px-5 py-4 font-medium">{u.fullName}</td>
+            <td className="px-5 py-4 text-muted">{u.email}</td>
+            <td className="px-5 py-4">
               <div className="w-36"><Select value={u.role} onChange={(v) => changeRole(u, v)} options={ROLES} /></div>
             </td>
-            <td className="px-4 py-3 text-slate-500">{fmtDate(u.createdAt)}</td>
-            <td className="px-4 py-3 text-right">{u.id !== me?.id && <button className={btnDanger} onClick={() => remove(u)}>Supprimer</button>}</td>
+            <td className="px-5 py-4 text-muted">{fmtDate(u.createdAt)}</td>
+            <td className="px-5 py-4 text-right">{u.id !== me?.id && <button className={btnDanger} onClick={() => remove(u)}>Supprimer</button>}</td>
           </tr>
         ))}
       </Table>

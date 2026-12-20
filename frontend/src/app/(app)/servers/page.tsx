@@ -86,13 +86,13 @@ export default function ServersPage() {
 
       <Table head={["Nom", "Fournisseur / région", "Ressources", "IP", "Statut", ""]} empty={items.length === 0} loading={loading}>
         {items.map((s) => (
-          <tr key={s.id} className="hover:bg-slate-50">
-            <td className="px-4 py-3 font-medium"><Link href={`/servers/${s.id}`} className="text-blue-600 hover:underline">{s.name}</Link></td>
-            <td className="px-4 py-3">{s.provider} · {s.region}</td>
-            <td className="px-4 py-3 text-slate-600">{s.cpuCores} vCPU · {s.ramGb} Go · {s.storageGb} Go</td>
-            <td className="px-4 py-3 font-mono text-xs">{s.ipAddress}</td>
-            <td className="px-4 py-3"><Badge value={s.status} /></td>
-            <td className="px-4 py-3">
+          <tr key={s.id} className="hover:bg-[#f8f8ff]">
+            <td className="px-5 py-4 font-medium"><Link href={`/servers/${s.id}`} className="text-primary hover:underline">{s.name}</Link></td>
+            <td className="px-5 py-4">{s.provider} · {s.region}</td>
+            <td className="px-5 py-4 text-muted">{s.cpuCores} vCPU · {s.ramGb} Go · {s.storageGb} Go</td>
+            <td className="px-5 py-4 text-sm text-muted">{s.ipAddress}</td>
+            <td className="px-5 py-4"><Badge value={s.status} /></td>
+            <td className="px-5 py-4">
               <div className="flex justify-end gap-2">
                 <Link href={`/servers/${s.id}`} className={btnGhost}>Détails</Link>
                 {isAdmin && <button className={btnDanger} onClick={() => remove(s)}>Supprimer</button>}

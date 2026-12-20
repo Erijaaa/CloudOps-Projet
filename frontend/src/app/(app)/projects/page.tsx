@@ -73,12 +73,12 @@ export default function ProjectsPage() {
 
       <Table head={["Projet", "Description", "Environnement", "Créé le", ""]} empty={items.length === 0} loading={loading}>
         {items.map((p) => (
-          <tr key={p.id} className="hover:bg-slate-50">
-            <td className="px-4 py-3 font-medium"><Link href={`/projects/${p.id}`} className="text-blue-600 hover:underline">{p.name}</Link></td>
-            <td className="px-4 py-3 text-slate-600">{p.description ?? "—"}</td>
-            <td className="px-4 py-3"><Badge value={p.environment} /></td>
-            <td className="px-4 py-3 text-slate-500">{fmtDate(p.createdAt)}</td>
-            <td className="px-4 py-3">
+          <tr key={p.id} className="hover:bg-[#f8f8ff]">
+            <td className="px-5 py-4 font-medium"><Link href={`/projects/${p.id}`} className="text-primary hover:underline">{p.name}</Link></td>
+            <td className="px-5 py-4 text-muted">{p.description ?? "—"}</td>
+            <td className="px-5 py-4"><Badge value={p.environment} /></td>
+            <td className="px-5 py-4 text-muted">{fmtDate(p.createdAt)}</td>
+            <td className="px-5 py-4">
               <div className="flex justify-end gap-2">
                 <Link href={`/projects/${p.id}`} className={btnGhost}>Membres</Link>
                 {isAdmin && <button className={btnDanger} onClick={() => remove(p)}>Supprimer</button>}
