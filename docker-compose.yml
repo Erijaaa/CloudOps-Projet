@@ -1,0 +1,66 @@
+# Lance toute la plateforme : base de données, serveur de mails de test, backend et frontend.
+#   docker compose up --build
+
+name: cloudops
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-cloudops}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cloudops}
+      POSTGRES_DB: ${DB_NAME:-cloudops}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # les données survivent aux redémarrages
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Pas de "ports" : la base n'est joignable que par les autres conteneurs.
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"   # interface web : http://localhost:8025 (le SMTP 1025 reste interne)
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      PORT: 3001
+      DB_HOST: db            # nom du service, pas "localhost"
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-cloudops}
+      DB_PASSWORD: ${DB_PASSWORD:-cloudops}
+      DB_NAME: ${DB_NAME:-cloudops}
+      JWT_SECRET: ${JWT_SECRET:?Définissez JWT_SECRET dans le fichier .env}
+      MAIL_HOST: mailpit     # nom du service
+      MAIL_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-CloudOps Manager <alerts@cloudops.local>}
+    ports:
+      - "3001:3001"          # API + Swagger : http://localhost:3001/api/docs
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Adresse de l'API utilisée par le NAVIGATEUR (à changer si l'app est hébergée ailleurs)
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3001}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"          # application : http://localhost:3000
+
+volumes:
+  pgdata:
