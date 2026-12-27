@@ -1,31 +1,45 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { Role } from '../common/enums.js';
-import { UsersService } from '../users/users.service.js';
-import { LoginDto, RegisterDto, TokenResponseDto } from './auth.dto.js';
+import { JwtService } from '@nestjs/jwt';
+import bcrypt from 'bcryptjs';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { LoginDto, RegisterDto } from './dto.js';
 
-/** TODO semaine 3 : hash bcrypt du mot de passe + vrai JWT (@nestjs/jwt) + guards. */
 @Injectable()
 export class AuthService {
-  constructor(private readonly users: UsersService) {}
+  constructor(private prisma: PrismaService, private jwt: JwtService) {}
 
-  register(dto: RegisterDto): TokenResponseDto {
-    if (this.users.all().some((u) => u.email === dto.email)) {
-      throw new ConflictException('Email déjà utilisé');
-    }
-    const role = this.users.all().length === 0 ? Role.ADMIN : Role.VIEWER; // 1er inscrit = Admin
-    const user = this.users.create({ email: dto.email, fullName: dto.fullName, role });
-    return { accessToken: 'TODO-jwt', user };
+  async register(dto: RegisterDto) {
+    const exists = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (exists) throw new ConflictException('Email déjà utilisé');
+    const user = await this.prisma.user.create({
+      data: { ...dto, password: await bcrypt.hash(dto.password, 10) },
+    });
+    return this.sign(user);
   }
 
-  login(dto: LoginDto): TokenResponseDto {
-    const user = this.users.all().find((u) => u.email === dto.email);
-    if (!user) throw new UnauthorizedException('Identifiants invalides');
-    return { accessToken: 'TODO-jwt', user };
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (!user || !(await bcrypt.compare(dto.password, user.password)))
+      throw new UnauthorizedException('Identifiants incorrects');
+    return this.sign(user);
   }
 
-  me() {
-    const user = this.users.all()[0];
-    if (!user) throw new UnauthorizedException('Non authentifié');
-    return user;
+  me(userId: number) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true, role: true },
+    });
+  }
+
+  private async sign(user: { id: number; email: string; role: string; name: string }) {
+    const access_token = await this.jwt.signAsync({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    });
+    return {
+      access_token,
+      user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    };
   }
 }

@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  DEVOPS
+  VIEWER
+}
+
+enum Environment {
+  DEV
+  STAGING
+  PRODUCTION
+}
+
+enum ServerStatus {
+  ONLINE
+  OFFLINE
+  MAINTENANCE
+}
+
+enum AppStatus {
+  RUNNING
+  STOPPED
+  DEPLOYING
+  FAILED
+}
+
+enum MetricType {
+  CPU
+  RAM
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+model User {
+  id        Int             @id @default(autoincrement())
+  email     String          @unique
+  name      String
+  password  String
+  role      Role            @default(VIEWER)
+  createdAt DateTime        @default(now())
+  projects  ProjectMember[]
+}
+
+model Project {
+  id          Int             @id @default(autoincrement())
+  name        String
+  description String?
+  environment Environment     @default(DEV)
+  createdAt   DateTime        @default(now())
+  members     ProjectMember[]
+  servers     Server[]
+}
+
+model ProjectMember {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  projectId Int
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model Server {
+  id           Int           @id @default(autoincrement())
+  name         String
+  provider     String
+  region       String
+  cpu          Int
+  ram          Int
+  storage      Int
+  ip           String        @unique
+  status       ServerStatus  @default(ONLINE)
+  createdAt    DateTime      @default(now())
+  projectId    Int?
+  project      Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  applications Application[]
+  metrics      Metric[]
+  alertRules   AlertRule[]
+  alerts       Alert[]
+}
+
+model Application {
+  id          Int         @id @default(autoincrement())
+  name        String
+  version     String
+  environment Environment @default(DEV)
+  status      AppStatus   @default(STOPPED)
+  serverId    Int
+  server      Server      @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+model Metric {
+  id         Int      @id @default(autoincrement())
+  cpuUsage   Float
+  ramUsage   Float
+  available  Boolean  @default(true)
+  recordedAt DateTime @default(now())
+  serverId   Int
+  server     Server   @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, recordedAt])
+}
+
+model AlertRule {
+  id        Int        @id @default(autoincrement())
+  metric    MetricType
+  threshold Float
+  severity  Severity   @default(MEDIUM)
+  enabled   Boolean    @default(true)
+  serverId  Int
+  server    Server     @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  alerts    Alert[]
+}
+
+model Alert {
+  id         Int         @id @default(autoincrement())
+  message    String
+  severity   Severity
+  status     AlertStatus @default(OPEN)
+  createdAt  DateTime    @default(now())
+  resolvedAt DateTime?
+  serverId   Int
+  server     Server      @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  ruleId     Int?
+  rule       AlertRule?  @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+}

@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17
+    environment: { POSTGRES_USER: cloudops, POSTGRES_PASSWORD: "${DB_PASSWORD:-cloudops}", POSTGRES_DB: cloudops }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "cloudops"], interval: 5s, retries: 10 }
+  backend:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://cloudops:${DB_PASSWORD:-cloudops}@db:5432/cloudops
+      JWT_SECRET: ${JWT_SECRET:-changez-moi}
+    ports: ["3000:3000"]
+    depends_on: { db: { condition: service_healthy } }
+  frontend:
+    build: { context: ./frontend, args: { NEXT_PUBLIC_API_URL: "${API_URL:-http://localhost:3000}" } }
+    ports: ["3001:3001"]
+    depends_on: [backend]
+volumes: { pgdata: {} }

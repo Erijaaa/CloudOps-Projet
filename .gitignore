@@ -57,3 +57,11 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+.env
+node_modules/
+dist/
+.next/
+src/generated/
+*.zip
+*.tsbuildinfo

@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -20,7 +21,12 @@ async function bootstrap() {
     )
     .setVersion('1.0')
     .addBearerAuth(
-      { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Token JWT obtenu via POST /auth/login' },
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Token JWT obtenu via POST /auth/login',
+      },
       'access-token',
     )
     .addTag('Auth', 'Inscription, connexion et profil')
@@ -35,9 +41,9 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document, {
+  SwaggerModule.setup('docs', app, document, {
     swaggerOptions: { persistAuthorization: true, tagsSorter: 'alpha' },
-    jsonDocumentUrl: 'api/docs-json',
+    jsonDocumentUrl: 'docs-json',
   });
 
   await app.listen(process.env.PORT ?? 3000);
