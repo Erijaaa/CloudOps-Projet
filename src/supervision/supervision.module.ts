@@ -15,7 +15,7 @@ class CreateRuleDto {
 class RulePatch extends PartialType(CreateRuleDto) {}
 
 @Injectable()
-class SupervisionService implements OnModuleInit, OnModuleDestroy {
+export class SupervisionService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   constructor(readonly db: PrismaService) {}
 
