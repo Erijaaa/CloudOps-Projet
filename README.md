@@ -1,21 +1,46 @@
+# CloudOps Manager
 
-## Installation
-```bash
-npm install @nestjs/swagger class-validator class-transformer
-```
+Gestion de projets, serveurs et applications cloud avec supervision et alertes.
+NestJS, Next.js, PostgreSQL, Prisma, Docker.
 
-## Lancer
-```bash
-npm run start:dev
-```
+## Lancement avec Docker
+Créer `.env` :
 
-## Contenu
-- 39 endpoints REST documentés (cahier des charges : minimum 20)
-- 8 entités : User, Project, ProjectMember, Server, Metric, Application, AlertRule, Alert
-- DTO validés (class-validator), pagination / recherche / filtres, erreurs centralisées
-- Auth JWT documentée avec `@ApiBearerAuth('access-token')` (bouton « Authorize »)
+    JWT_SECRET=une-longue-chaine-aleatoire
+    DB_PASSWORD=un-mot-de-passe
+    API_URL=http://localhost:3000
 
-## Reste à faire 
-1. Remplacer `MemoryService` par Prisma ou TypeORM (mêmes noms de méthodes).
-2. Auth : bcrypt + `@nestjs/jwt` + `JwtAuthGuard` + `@Roles()` / `RolesGuard`.
-3. Docker / Compose, tests, README final avec ton nom et le lien Git.
+Puis `docker compose up -d --build`
+
+- Application : http://localhost:3001
+- Swagger : http://localhost:3000/docs
+
+Le compte administrateur (`admin@cloudops.com`) est créé par `prisma/seed.ts` : changez son mot de passe avant le premier lancement.
+
+## Développement
+Le `.env` contient aussi `DATABASE_URL="postgresql://cloudops:cloudops@localhost:5433/cloudops"`.
+
+    docker compose -f docker-compose.dev.yml up -d
+    npm install
+    npx prisma generate
+    npx prisma db push
+    npx prisma db seed
+    npm run start:dev
+
+Dans un second terminal :
+
+    cd frontend
+    npm install
+    npm run dev -- -p 3001
+
+## Tests
+
+    npm test
+    npx vitest run --config ./vitest.config.e2e.ts
+
+## Rôles
+Admin : tout. DevOps : création et modification. Viewer : lecture (rôle par défaut).
+
+## Documentation
+- [Architecture et modèle de données](docs/architecture.md)
+- [Diagrammes UML](docs/uml.md)
