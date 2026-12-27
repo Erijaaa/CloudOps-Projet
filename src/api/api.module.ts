@@ -12,6 +12,7 @@ const Choice = (e: object) => (t: object, k: string) => { ApiProperty({ enum: e,
 
 class ProjectDto {
   @Text() name!: string;
+  @ApiProperty({ required: false }) @IsOptional() @IsString() description?: string;
   @Choice(Environment) environment?: Environment;
 }
 class ServerDto {
@@ -23,6 +24,7 @@ class ServerDto {
   @Int() storage!: number;
   @ApiProperty() @IsIP() ip!: string;
   @Choice(ServerStatus) status?: ServerStatus;
+  @ApiProperty({ required: false }) @IsOptional() @IsInt() projectId?: number;
 }
 class AppDto {
   @Text() name!: string;

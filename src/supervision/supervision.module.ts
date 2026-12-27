@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Injectable, Module, OnModuleDestroy, OnModuleInit, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Injectable, Module, OnModuleDestroy, OnModuleInit, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiProperty, ApiTags, PartialType } from '@nestjs/swagger';
 import { IsEnum, IsInt, Max, Min } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Roles } from '../auth/decorators.js';
@@ -11,6 +11,8 @@ class CreateRuleDto {
   @ApiProperty({ enum: Severity }) @IsEnum(Severity) severity!: Severity;
   @ApiProperty() @IsInt() serverId!: number;
 }
+
+class RulePatch extends PartialType(CreateRuleDto) {}
 
 @Injectable()
 class SupervisionService implements OnModuleInit, OnModuleDestroy {
@@ -76,6 +78,10 @@ class SupervisionController {
   @Get('alert-rules') rules() { return this.s.db.alertRule.findMany(); }
   @Roles('ADMIN', 'DEVOPS') @Post('alert-rules')
   addRule(@Body() data: CreateRuleDto) { return this.s.db.alertRule.create({ data }); }
+  @Roles('ADMIN', 'DEVOPS') @Patch('alert-rules/:id')
+  editRule(@Param('id', ParseIntPipe) id: number, @Body() data: RulePatch) { return this.s.db.alertRule.update({ where: { id }, data }); }
+  @Roles('ADMIN') @Delete('alert-rules/:id')
+  removeRule(@Param('id', ParseIntPipe) id: number) { return this.s.db.alertRule.delete({ where: { id } }); }
   @Get('alerts') alerts() { return this.s.db.alert.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }); }
   @Roles('ADMIN', 'DEVOPS') @Patch('alerts/:id/resolve')
   resolve(@Param('id', ParseIntPipe) id: number) {
