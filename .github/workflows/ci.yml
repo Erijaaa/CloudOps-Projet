@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [ feat/Ghazouani-Maram-init ]
+  pull_request:
+    branches: [ feat/Ghazouani-Maram-init, main ]
+
+jobs:
+  backend:
+    name: Backend (build + tests)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Tests
+        run: npx vitest run --config vitest.config.ts
+        env:
+          JWT_SECRET: test-secret
+
+  frontend:
+    name: Frontend (lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  docker:
+    name: Docker (démarrage + smoke test)
+    runs-on: ubuntu-latest
+    needs: [ backend, frontend ]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build et démarrage
+        run: docker compose up -d --build
+
+      - name: Attendre que l'API réponde
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:3001/health; then
+              echo "API OK"
+              exit 0
+            fi
+            echo "attente $i/40..."
+            sleep 3
+          done
+          echo "API non disponible"
+          docker compose logs
+          exit 1
+
+      - name: Smoke test
+        run: |
+          curl -sf -X POST http://localhost:3001/auth/register \
+            -H "Content-Type: application/json" \
+            -d '{"email":"ci@test.com","password":"Test1234!","name":"CI"}'
+          curl -sf -X POST http://localhost:3001/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"ci@test.com","password":"Test1234!"}'
+
+      - name: Logs si échec
+        if: failure()
+        run: docker compose logs
+
+      - name: Arrêt
+        if: always()
+        run: docker compose down
