@@ -17,6 +17,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Sanitize repo slug (minuscules pour GHCR)
+        uses: actions/github-script@v7
+        id: repo_slug
+        with:
+          result-encoding: string
+          script: return 'ghcr.io/${{ github.repository }}'.toLowerCase()
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -31,8 +38,8 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/backend:feat-ghazouani-maram-init
-            ghcr.io/${{ github.repository }}/backend:latest
+            ${{ steps.repo_slug.outputs.result }}/backend:feat-ghazouani-maram-init
+            ${{ steps.repo_slug.outputs.result }}/backend:latest
 
       - name: Build and push Frontend image
         uses: docker/build-push-action@v5
@@ -43,5 +50,5 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=http://localhost:3001
           tags: |
-            ghcr.io/${{ github.repository }}/frontend:feat-ghazouani-maram-init
-            ghcr.io/${{ github.repository }}/frontend:latest
+            ${{ steps.repo_slug.outputs.result }}/frontend:feat-ghazouani-maram-init
+            ${{ steps.repo_slug.outputs.result }}/frontend:latest
