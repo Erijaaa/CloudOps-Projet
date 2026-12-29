@@ -65,13 +65,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Créer un .env pour Compose
+        run: |
+          echo "JWT_SECRET=ci-test-secret" > .env
+          echo "DB_USER=cloudops" >> .env
+          echo "DB_PASSWORD=cloudops" >> .env
+          echo "DB_NAME=cloudops" >> .env
+
       - name: Build et démarrage
         run: docker compose up -d --build
 
-      - name: Attendre que l'API réponde
+      - name: Attendre que l'API réponde (Swagger)
         run: |
           for i in $(seq 1 40); do
-            if curl -sf http://localhost:3001/health; then
+            if curl -sf http://localhost:3001/api/docs > /dev/null; then
               echo "API OK"
               exit 0
             fi
@@ -82,7 +89,7 @@ jobs:
           docker compose logs
           exit 1
 
-      - name: Smoke test
+      - name: Smoke test (inscription + login)
         run: |
           curl -sf -X POST http://localhost:3001/auth/register \
             -H "Content-Type: application/json" \
