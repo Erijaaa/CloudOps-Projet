@@ -88,7 +88,7 @@ jobs:
           echo "API non disponible"
           docker compose logs
           exit 1
-          
+
       - name: Smoke test (inscription + login)
         run: |
           curl -sf -X POST http://localhost:3001/auth/register \
@@ -104,4 +104,4 @@ jobs:
 
       - name: Arrêt
         if: always()
-        run: docker compose down
+        run: docker compose down -v
