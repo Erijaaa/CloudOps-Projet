@@ -88,12 +88,12 @@ jobs:
           echo "API non disponible"
           docker compose logs
           exit 1
-
+          
       - name: Smoke test (inscription + login)
         run: |
           curl -sf -X POST http://localhost:3001/auth/register \
             -H "Content-Type: application/json" \
-            -d '{"email":"ci@test.com","password":"Test1234!","name":"CI"}'
+            -d '{"email":"ci@test.com","fullName":"CI Test","password":"Test1234!"}'
           curl -sf -X POST http://localhost:3001/auth/login \
             -H "Content-Type: application/json" \
             -d '{"email":"ci@test.com","password":"Test1234!"}'
